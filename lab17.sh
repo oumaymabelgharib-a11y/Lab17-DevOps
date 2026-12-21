@@ -3,9 +3,9 @@ set -euo pipefail
 test "$(kubectl config current-context)" = minikube
 kubectl cluster-info
 kubectl get nodes
-prefix=ghcr.io/oumaymabelgharib-a11y/lab17
+prefix=ghcr.io/oumaymabelgharib-a11y/lab17-devops
 for tag in user-service:1.0 product-service:1.0 order-service:1.0 user-service:1.1; do
-  minikube image load "$prefix-$tag"
+  minikube image load "${prefix}:${tag/:/-}"
 done
 cd k8s-manifests
 k() { kubectl -n microservices-lab "$@"; }
@@ -65,7 +65,7 @@ test -n "$new"
 echo "PASS self-healing $old -> $new"
 k describe "$new"
 dep=deployment/user-service
-sed 's/user-service:1.0/user-service:1.1/' user-deployment.yaml | k apply -f -
+sed 's/user-service-1.0/user-service-1.1/' user-deployment.yaml | k apply -f -
 samples=0
 for i in {1..300}; do
   curl -fsS --max-time 5 "$url" | jq -e '.[0].name=="Lina"' >/dev/null
@@ -85,7 +85,7 @@ check user 2
 version 1.0
 curl -fsS "$url?simulateError=true" | jq -e '.[0].version=="1.0"'
 images=$(k get pods -l app=user-service -o jsonpath='{.items[*].spec.containers[*].image}')
-test "$images" = "$prefix-user-service:1.0 $prefix-user-service:1.0"
+test "$images" = "${prefix}:user-service-1.0 ${prefix}:user-service-1.0"
 echo "PASS rollback HTTP 200 $images"
 orders
 k rollout history "$dep"

@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: order-service
-          image: ghcr.io/oumaymabelgharib-a11y/lab17-order-service:1.0
+          image: ghcr.io/oumaymabelgharib-a11y/lab17-devops:order-service-1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8083
