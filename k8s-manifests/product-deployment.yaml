@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: product-service
-          image: ghcr.io/oumaymabelgharib-a11y/lab17-devops:product-service-1.0
+          image: ghcr.io/oumaymabelgharib-a11y/lab17-user-service:product-service-1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8082

@@ -29,6 +29,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: bash images.sh
+      - id: publish
+        continue-on-error: true
+        run: bash publish.sh
       - run: minikube start --driver=docker --cpus=2 --memory=4500mb
       - run: bash lab17.sh 2>&1 | tee results.log
       - if: failure()
@@ -42,3 +45,5 @@ jobs:
           path: results.log
       - if: always()
         run: minikube delete
+      - if: steps.publish.outcome == 'failure'
+        run: exit 1

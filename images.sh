@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-prefix=ghcr.io/oumaymabelgharib-a11y/lab17-devops
+prefix=ghcr.io/oumaymabelgharib-a11y/lab17-user-service
 docker network create lab17
 trap 'docker rm -f user-service product-service order-service user-v2; docker network rm lab17' EXIT
 for tag in user-service:1.0 product-service:1.0 order-service:1.0 user-service:1.1; do
@@ -17,7 +17,3 @@ done
 curl -fsS http://localhost:8083/orders | jq -e '.[0].users[0].name=="Lina" and .[0].products[0].id==42'
 docker run -d --name user-v2 -p 127.0.0.1:8084:8081 "${prefix}:user-service-1.1"
 curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8084/users | jq -e '.[0].version=="1.1"'
-for tag in user-service:1.0 product-service:1.0 order-service:1.0 user-service:1.1; do
-  docker push "${prefix}:${tag/:/-}"
-  docker pull "${prefix}:${tag/:/-}"
-done

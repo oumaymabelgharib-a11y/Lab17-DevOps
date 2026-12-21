@@ -3,7 +3,7 @@ set -euo pipefail
 test "$(kubectl config current-context)" = minikube
 kubectl cluster-info
 kubectl get nodes
-prefix=ghcr.io/oumaymabelgharib-a11y/lab17-devops
+prefix=ghcr.io/oumaymabelgharib-a11y/lab17-user-service
 for tag in user-service:1.0 product-service:1.0 order-service:1.0 user-service:1.1; do
   minikube image load "${prefix}:${tag/:/-}"
 done
