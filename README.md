@@ -24,7 +24,14 @@ Exécuter `mvn clean verify` avec Maven et Java 17 ou supérieur. Les tests Mock
 
 ## Procédure de validation sur GitHub Actions
 
-Le [workflow](.github/workflows/kubernetes.yml) s’exécute sur un runner Ubuntu jetable. Le script [images.sh](images.sh) utilise Docker, curl et jq pour tester les trois conteneurs sur un réseau Docker, puis publier les images GHCR avec le jeton temporaire de GitHub Actions. Les tags prévus sont `1.0` pour chaque service et `1.1` pour user-service. Le script est destiné à un runner dédié.
+Le [workflow](.github/workflows/kubernetes.yml) s’exécute sur un runner Ubuntu jetable. Le script [images.sh](images.sh) utilise Docker, curl et jq pour tester les trois conteneurs sur un réseau Docker, puis vérifier la version 1.1. [publish.sh](publish.sh) publie et récupère chaque image avec le jeton temporaire GitHub Actions. Les quatre images partagent un paquet public GHCR. Le nom du service et sa version figurent dans chaque tag. Les scripts sont destinés à un runner dédié.
+
+```bash
+docker pull ghcr.io/oumaymabelgharib-a11y/lab17-user-service:user-service-1.0
+docker pull ghcr.io/oumaymabelgharib-a11y/lab17-user-service:product-service-1.0
+docker pull ghcr.io/oumaymabelgharib-a11y/lab17-user-service:order-service-1.0
+docker pull ghcr.io/oumaymabelgharib-a11y/lab17-user-service:user-service-1.1
+```
 
 Le script [lab17.sh](lab17.sh) charge les images dans Minikube et applique les [manifestes](k8s-manifests). Chaque Deployment demande deux réplicas, limite la mémoire et le CPU et configure trois sondes sur `/actuator/health`. La sonde de démarrage protège l’initialisation de Java. La disponibilité décide du routage et la sonde de vie détecte un conteneur à redémarrer.
 
@@ -49,4 +56,30 @@ kubectl -n microservices-lab describe deployment user-service
 kubectl -n microservices-lab rollout history deployment/user-service
 kubectl -n microservices-lab get events --sort-by=.lastTimestamp
 curl "http://$(minikube ip):30081/users"
+```
+
+## Résultats sur Minikube
+
+[Exécution réussie](https://github.com/oumaymabelgharib-a11y/Lab17-DevOps/actions/runs/50861553040). Les six Pods ont démarré et les appels réels entre services ont fonctionné avant et après le rollback. Après un délai dépassé lors du premier essai de mise à jour, le Deployment utilisateurs impose cinq secondes de disponibilité minimale et attend dix secondes avant l’arrêt du conteneur pour laisser le routage se mettre à jour. Les 26 requêtes échantillonnées pendant la nouvelle mise à jour ont toutes réussi, sans répétition. La régression volontaire sur la requête de test a produit un statut 500 en 1.1, puis 200 après restauration de la version 1.0.
+
+### Extrait de results.log
+
+```text
+PASS user ready=2
+PASS product ready=2
+PASS order ready=2
+PASS DNS and aggregated orders
+PASS gateway 30081 version=1.0
+PASS product ready=4
+PASS product ready=1
+PASS user ready=2
+PASS self-healing pod/user-service-9bd94ffbd-jnrqz -> pod/user-service-9bd94ffbd-w5kj6
+PASS user ready=2
+PASS gateway 30081 version=1.1
+PASS rolling update HTTP samples=26
+PASS simulated regression HTTP 500
+PASS user ready=2
+PASS gateway 30081 version=1.0
+PASS rollback HTTP 200 ghcr.io/oumaymabelgharib-a11y/lab17-user-service:user-service-1.0 ghcr.io/oumaymabelgharib-a11y/lab17-user-service:user-service-1.0
+PASS DNS and aggregated orders
 ```
